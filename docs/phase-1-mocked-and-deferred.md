@@ -6,7 +6,9 @@ Cyber First-Aid Phase 1 is a local demonstration build.
 
 - Incident records are created from local TypeScript sample data.
 - The questionnaire stores answers in browser state only.
+- The questionnaire restores progress from browser session storage only.
 - Action completion is stored in browser state only.
+- Action completion resets on refresh.
 - Incident history displays sample incidents from `lib/local-demo-data.ts`.
 - Action plans come only from deterministic curated playbooks in `lib/playbooks.ts`.
 
@@ -14,6 +16,7 @@ Cyber First-Aid Phase 1 is a local demonstration build.
 
 - Supabase is not connected.
 - No authentication provider is configured.
+- No server-side user authorization is implemented yet.
 - No database migrations are applied.
 - No external reporting portal is contacted.
 - No bank, police authority or government service is contacted.
@@ -28,6 +31,7 @@ Cyber First-Aid Phase 1 is a local demonstration build.
 - The route structure leaves room for server-side authorization and database-backed incident pages.
 - A future PostgreSQL schema should persist incidents, answers, action completion events and evidence metadata.
 - Future Supabase work should add server-side authorization, row-level security and audited writes before real user data is stored.
+- Before public deployment, replace local demo state with server-authorized persistence and clear data-retention controls.
 
 ## Safety Language Constraints
 

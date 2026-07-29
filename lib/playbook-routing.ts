@@ -2,6 +2,8 @@ import { playbooks } from "./playbooks";
 import type {
   Confidence,
   IncidentType,
+  Playbook,
+  PlaybookAction,
   PlaybookRouteResult,
   QuestionnaireAnswers,
   Severity
@@ -16,10 +18,33 @@ export function shouldShowUrgentWarning(answers: QuestionnaireAnswers) {
   return Boolean(
     answers.transferredMoney ||
       answers.sharedCredentialOrPin ||
+      answers.sharedCardOrBankDetails ||
       answers.allowedScreenSharingOrRemoteAccess ||
       answers.sharedOtp ||
       answers.scannedQrOrApprovedPaymentRequest
   );
+}
+
+export function getOrderedUniqueActions(playbook: Playbook): PlaybookAction[] {
+  const uniqueActions = new Map<string, PlaybookAction>();
+
+  for (const action of playbook.actions) {
+    if (!uniqueActions.has(action.id)) {
+      uniqueActions.set(action.id, action);
+    }
+  }
+
+  return [...uniqueActions.values()].sort((a, b) => {
+    if (a.priority !== b.priority) {
+      return a.priority - b.priority;
+    }
+
+    return a.id.localeCompare(b.id);
+  });
+}
+
+export function getTopUrgentActions(playbook: Playbook, count = 3) {
+  return getOrderedUniqueActions(playbook).slice(0, count);
 }
 
 export function routePlaybook(
@@ -39,8 +64,8 @@ export function routePlaybook(
     confidence = answers.transferredMoney ? "high" : "medium";
   } else if (answers.sharedCredentialOrPin || answers.sharedCardOrBankDetails) {
     incidentType = "credentials_or_pin_shared";
-    severity = "urgent";
-    confidence = answers.sharedCredentialOrPin ? "high" : "medium";
+    severity = answers.sharedCredentialOrPin ? "urgent" : "high";
+    confidence = answers.sharedCredentialOrPin ? "high" : "low";
   } else if (answers.sharedOtp) {
     incidentType = "otp_shared";
     severity = "high";

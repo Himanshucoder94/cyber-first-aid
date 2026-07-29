@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowLeft, ArrowRight, CheckCircle2 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { routePlaybook, shouldShowUrgentWarning } from "@/lib/playbook-routing";
 import type { QuestionnaireAnswers } from "@/lib/types";
 import { UrgentWarning } from "./UrgentWarning";
@@ -93,6 +93,8 @@ const questions: Question[] = [
 export function EmergencyQuestionnaire() {
   const [step, setStep] = useState(0);
   const [answers, setAnswers] = useState<QuestionnaireAnswers>({});
+  const [storageReady, setStorageReady] = useState(false);
+  const headingRef = useRef<HTMLHeadingElement>(null);
   const question = questions[step];
   const result = useMemo(() => routePlaybook(answers), [answers]);
   const warning = shouldShowUrgentWarning(answers);
@@ -118,6 +120,41 @@ export function EmergencyQuestionnaire() {
   const canGoNext = step < questions.length - 1;
   const actionHref = `/dashboard/incidents/demo-${result.incidentType}/actions?type=${result.incidentType}`;
 
+  useEffect(() => {
+    const saved = window.sessionStorage.getItem("cyber-first-aid-questionnaire");
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved) as {
+          step?: number;
+          answers?: QuestionnaireAnswers;
+        };
+        if (typeof parsed.step === "number") {
+          setStep(Math.min(Math.max(parsed.step, 0), questions.length - 1));
+        }
+        if (parsed.answers && typeof parsed.answers === "object") {
+          setAnswers(parsed.answers);
+        }
+      } catch {
+        window.sessionStorage.removeItem("cyber-first-aid-questionnaire");
+      }
+    }
+    setStorageReady(true);
+  }, []);
+
+  useEffect(() => {
+    if (!storageReady) {
+      return;
+    }
+    window.sessionStorage.setItem(
+      "cyber-first-aid-questionnaire",
+      JSON.stringify({ step, answers })
+    );
+  }, [answers, step, storageReady]);
+
+  useEffect(() => {
+    headingRef.current?.focus();
+  }, [step]);
+
   return (
     <div className="grid gap-5 lg:grid-cols-[1fr_360px]">
       <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-8">
@@ -135,7 +172,11 @@ export function EmergencyQuestionnaire() {
             style={{ width: `${((step + 1) / questions.length) * 100}%` }}
           />
         </div>
-        <h1 className="mt-8 text-3xl font-bold leading-tight text-slate-950 sm:text-5xl">
+        <h1
+          ref={headingRef}
+          tabIndex={-1}
+          className="mt-8 text-3xl font-bold leading-tight text-slate-950 outline-none sm:text-5xl"
+        >
           {question.title}
         </h1>
         {question.helper ? (
@@ -221,6 +262,11 @@ export function EmergencyQuestionnaire() {
             </a>
           )}
         </div>
+        <p className="mt-4 text-sm leading-6 text-slate-500">
+          This local demo saves questionnaire progress only in this browser tab.
+          It is not stored in a database, and action completion resets if the
+          action-plan page is refreshed.
+        </p>
       </section>
       <aside className="space-y-4">
         {warning ? <UrgentWarning /> : null}
@@ -233,6 +279,10 @@ export function EmergencyQuestionnaire() {
           </h2>
           <p className="mt-2 text-sm leading-6 text-slate-600">
             {result.playbook.summary}
+          </p>
+          <p className="mt-3 text-sm leading-6 text-slate-500">
+            If information is incomplete, the app keeps guidance cautious and
+            avoids claiming that the situation is safe.
           </p>
           <div className="mt-4 grid grid-cols-2 gap-3">
             <StatusPill label="Severity" value={result.severity} />

@@ -3,6 +3,26 @@ import Link from "next/link";
 import type { Incident } from "@/lib/types";
 
 export function IncidentHistory({ incidents }: { incidents: Incident[] }) {
+  if (incidents.length === 0) {
+    return (
+      <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
+        <h2 className="text-2xl font-bold text-slate-950">
+          No local demo incidents yet
+        </h2>
+        <p className="mt-3 text-base leading-7 text-slate-600">
+          Start the questionnaire to create a local demonstration incident. In
+          Phase 1, incidents are not saved to a database.
+        </p>
+        <Link
+          href="/dashboard/incidents/new"
+          className="mt-5 inline-flex min-h-12 items-center justify-center rounded-2xl bg-blue-700 px-5 text-sm font-bold text-white"
+        >
+          Start questionnaire
+        </Link>
+      </div>
+    );
+  }
+
   return (
     <div className="grid gap-4">
       {incidents.map((incident) => (

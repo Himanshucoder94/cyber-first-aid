@@ -1,7 +1,8 @@
 "use client";
 
 import { CheckCircle2, Circle } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useState } from "react";
+import { getOrderedUniqueActions, getTopUrgentActions } from "@/lib/playbook-routing";
 import { categoryLabels } from "@/lib/playbooks";
 import type { Playbook, PlaybookAction } from "@/lib/types";
 
@@ -17,10 +18,8 @@ const categoryOrder = [
 
 export function ActionPlan({ playbook }: { playbook: Playbook }) {
   const [completed, setCompleted] = useState<string[]>([]);
-  const urgentActions = useMemo(
-    () => [...playbook.actions].sort((a, b) => a.priority - b.priority).slice(0, 3),
-    [playbook.actions]
-  );
+  const orderedActions = getOrderedUniqueActions(playbook);
+  const urgentActions = getTopUrgentActions(playbook);
 
   function toggleAction(id: string) {
     setCompleted((current) =>
@@ -41,7 +40,8 @@ export function ActionPlan({ playbook }: { playbook: Playbook }) {
         </h1>
         <p className="mt-4 max-w-3xl text-lg leading-8 text-slate-600">
           {playbook.summary} These actions are local, deterministic guidance for
-          the Phase 1 demo.
+          the Phase 1 demo. Completion marks are kept only in this browser view
+          and reset on refresh.
         </p>
         <div className="mt-6 grid gap-4 lg:grid-cols-3">
           {urgentActions.map((action) => (
@@ -56,7 +56,7 @@ export function ActionPlan({ playbook }: { playbook: Playbook }) {
         </div>
       </section>
       {categoryOrder.map((category) => {
-        const actions = playbook.actions
+        const actions = orderedActions
           .filter((action) => action.category === category)
           .sort((a, b) => a.priority - b.priority);
         if (actions.length === 0) {
